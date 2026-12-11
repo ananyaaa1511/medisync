@@ -236,7 +236,8 @@ function MyAppointments() {
                 <div className="ms-modal-backdrop">
                     <div className="ms-modal">
                         <h3>Cancel Appointment?</h3>
-                        <p>Are you sure you want to cancel this scheduled appointment? This action cannot be undone and will notify the doctor.</p>
+                        <p>Are you sure you want to cancel this scheduled appointment? This action cannot be undone, and the time slot will be released for other patients.</p>done
+                        
                         <div className="ms-modal-actions">
                             <Button variant="secondary" onClick={() => { setShowCancelModal(false); setSelectedApptId(null); }}>
                                 No, Keep It

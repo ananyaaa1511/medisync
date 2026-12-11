@@ -3,23 +3,23 @@ function Stats() {
         <section className="landing-stats-section">
             <div className="landing-stats-container">
                 <div className="stat-item">
-                    <div className="stat-number">10K+</div>
-                    <div className="stat-label">Patients</div>
+                    <div className="stat-number">2</div>
+                    <div className="stat-label">User Portals</div>
                 </div>
 
                 <div className="stat-item">
-                    <div className="stat-number">500+</div>
-                    <div className="stat-label">Doctors</div>
+                    <div className="stat-number">24h</div>
+                    <div className="stat-label">Cancellation Rule</div>
                 </div>
 
                 <div className="stat-item">
-                    <div className="stat-number">25K+</div>
-                    <div className="stat-label">Appointments</div>
+                    <div className="stat-number">AI</div>
+                    <div className="stat-label">Symptom Analyzer</div>
                 </div>
 
                 <div className="stat-item">
-                    <div className="stat-number">99%</div>
-                    <div className="stat-label">Secure</div>
+                    <div className="stat-number">JWT</div>
+                    <div className="stat-label">Secure Login</div>
                 </div>
             </div>
         </section>

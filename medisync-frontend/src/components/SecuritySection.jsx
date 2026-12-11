@@ -3,7 +3,7 @@ function SecuritySection() {
         <section id="about-section" className="landing-security-section">
             <div className="section-header">
                 <h2>Built with privacy and security in mind</h2>
-                <p>We ensure that your healthcare records, professional credentials, and logs are protected.</p>
+<p>Your account and appointment data are protected with authentication and role-based access.</p>
             </div>
 
             <div className="security-cards-grid">
@@ -27,7 +27,7 @@ function SecuritySection() {
                         </svg>
                     </div>
                     <h3>Protected User Data</h3>
-                    <p>MongoDB storage structured securely with Mongoose constraints to prevent exposure or injections.</p>
+                <p>Data is stored in MongoDB with Mongoose schemas, and passwords are never returned in API responses.</p>
                 </div>
 
                 <div className="security-card">
@@ -40,7 +40,7 @@ function SecuritySection() {
                         </svg>
                     </div>
                     <h3>Role-Based Access</h3>
-                    <p>Clean separations of access. Patients can only query and book slots; doctors can only manage slots.</p>
+                    <p>Patients can only query and book slots; doctors can only manage slots.</p>
                 </div>
             </div>
         </section>

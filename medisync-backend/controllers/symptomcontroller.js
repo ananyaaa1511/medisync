@@ -1,6 +1,10 @@
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 // Initialize Gemini
+const SPECIALTIES = [
+    'General Medicine', 'Cardiology', 'Dermatology',
+    'Neurology', 'Orthopedics', 'Pediatrics'
+];
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 const checkSymptoms = async (req, res) => {
@@ -143,6 +147,7 @@ const getHealthTip = async (req, res) => {
 
 // AI Symptom Analyzer
 const analyzeSymptoms = async (req, res) => {
+    
     try {
         const { symptoms } = req.body;
 
@@ -161,7 +166,7 @@ const analyzeSymptoms = async (req, res) => {
         Please provide a structured analysis in the following JSON format ONLY:
         {
             "possibleConditions": ["Condition A", "Condition B", "Condition C"],
-            "recommendedSpecialty": "Recommended Doctor Specialty (e.g. Cardiologist, Dermatologist, General Physician)",
+            "recommendedSpecialty": "Must be exactly one of: ${SPECIALTIES.join(', ')}",
             "advice": ["Self-care advice 1", "Self-care advice 2"],
             "warningSigns": ["Emergency warning sign 1", "Emergency warning sign 2"],
             "disclaimer": "This information is for educational purposes only and is not a medical diagnosis. Please consult a qualified healthcare professional."
@@ -181,7 +186,7 @@ const analyzeSymptoms = async (req, res) => {
 
         // 3. Get model and call Gemini
         const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
-        
+
         const result = await model.generateContent(prompt);
         const response = result.response;
         let text = response.text();
@@ -204,7 +209,11 @@ const analyzeSymptoms = async (req, res) => {
             });
         }
 
-        res.status(200).json(analysis);
+       if (!SPECIALTIES.includes(analysis.recommendedSpecialty)) {
+    analysis.recommendedSpecialty = 'General Medicine';
+}
+  console.log("sending response:", analysis.recommendedSpecialty);
+res.status(200).json(analysis);
 
     } catch (error) {
         console.error('Gemini API Error:', error);

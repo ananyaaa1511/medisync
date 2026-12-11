@@ -140,7 +140,7 @@ function Register() {
                             <div className="icon">✓</div>
                             <div>
                                 <strong>Secure healthcare management</strong>
-                                <span>Your private patient-doctor interaction is strictly confidential.</span>
+                                <span>Your account details are protected with secure authentication.</span>
                             </div>
                         </div>
                     </div>

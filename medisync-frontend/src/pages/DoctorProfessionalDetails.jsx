@@ -134,7 +134,7 @@ function DoctorProfessionalDetails() {
                             <div className="icon">✓</div>
                             <div>
                                 <strong>Secure medical platform</strong>
-                                <span>Full HIPAA-compliant standard security for all patient records.</span>
+                                <span>Passwords are securely hashed and access is protected by role-based login.</span>
                             </div>
                         </div>
                     </div>

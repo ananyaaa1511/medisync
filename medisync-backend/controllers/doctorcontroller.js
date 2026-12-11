@@ -36,7 +36,7 @@ const getAllDoctors = async (req, res) => {
     const { specialization } = req.query;
     const filter = specialization ? { specialization } : {};
 
-    let doctors = await Doctor.find(filter).populate('user', 'name email');
+    let doctors = await Doctor.find(filter).collation({ locale: 'en', strength: 2 }).populate('user', 'name email');
     // Filter out orphaned profiles where user is deleted/null
     doctors = doctors.filter(doctor => doctor.user !== null);
     

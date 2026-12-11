@@ -100,7 +100,7 @@ function SymptomAnalyzer() {
                         
                         {result.recommendedSpecialty && (
                             <Button
-                                onClick={() => navigate(`/find-doctor?specialty=${encodeURIComponent(result.recommendedSpecialty.toLowerCase())}`)}
+                                onClick={() => navigate(`/find-doctor?specialty=${encodeURIComponent(result.recommendedSpecialty)}`)}
                                 style={{
                                     height: "32px",
                                     padding: "0 12px",

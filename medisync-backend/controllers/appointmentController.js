@@ -53,7 +53,8 @@ const bookAppointment = async (req, res) => {
             await Slot.findByIdAndUpdate(slotId, { isBooked: false });
             return res.status(404).json({ message: 'Doctor not found' });
         }
-
+try{
+    throw new Error("Testing rollback");
         const appointment = await Appointment.create({
             patient: req.user.id,
             doctor: doctorProfile._id,
@@ -63,6 +64,12 @@ const bookAppointment = async (req, res) => {
             endTime: slot.endTime,
             status: 'confirmed'
         });
+    }catch(error){
+        await Slot.findOneAndUpdate(
+            {_id:slot._id,isBooked:true},
+            {isBooked:false}
+        )
+    }
 
         const populatedAppointment = await Appointment.findById(appointment._id)
             .populate('patient', 'name email')
