@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import api from "../api/axios";
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
@@ -13,6 +13,7 @@ function Login() {
     const [errorMsg, setErrorMsg] = useState("");
 
     const navigate = useNavigate();
+    const location = useLocation();
 
     const handleLogin = async (e) => {
         e.preventDefault();
@@ -26,18 +27,17 @@ function Login() {
                 password
             });
 
-            console.log("Login response:", response.data);
 
             localStorage.setItem("token", response.data.token);
 
             if (response.data.role === "doctor") {
                 navigate("/doctor/dashboard", { replace: true });
             } else {
-                navigate("/find-doctor", { replace: true });
+                navigate(location.state?.from || "/find-doctor", { replace: true });
             }
 
         } catch (error) {
-            console.log(error);
+            console.error(error);
             const msg = error.response?.data?.message || "Login failed. Please check your credentials.";
             setErrorMsg(msg);
         } finally {

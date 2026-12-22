@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import api from "../api/axios";
 import Card from "../components/ui/Card";
 import Button from "../components/ui/Button";
@@ -18,14 +17,11 @@ function DoctorAppointments() {
     const [showCancelModal, setShowCancelModal] = useState(false);
     const [selectedApptId, setSelectedApptId] = useState(null);
 
-    const navigate = useNavigate();
-
     const loadAppointments = async () => {
         try {
             setLoading(true);
             setError("");
             const response = await api.get("/appointments/my");
-            console.log("Appointments:", response.data);
             setAppointments(response.data.appointments || []);
         } catch (err) {
             console.error(err);
@@ -134,7 +130,7 @@ function DoctorAppointments() {
                         const isActionable = appointment.status === "confirmed" || appointment.status === "booked";
                         let isPast = false;
                         if (isActionable && appointment.date && appointment.startTime) {
-                            const apptDateTime = new Date(`${appointment.date}T${appointment.startTime}:00`);
+                            const apptDateTime = new Date(`${appointment.date}T${appointment.startTime}:00+05:30`);
                             const now = new Date();
                             if (!isNaN(apptDateTime.getTime())) {
                                 isPast = apptDateTime <= now;
@@ -187,14 +183,16 @@ function DoctorAppointments() {
                                             </div>
                                         )}
                                         <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px", width: "100%" }}>
-                                            <Button
-                                                onClick={() => completeAppointment(appointment._id)}
-                                                disabled={completingId !== null || cancellingId !== null}
-                                                variant="secondary"
-                                                style={{ color: "var(--success)", borderColor: "var(--success)", height: "36px", fontSize: "13px" }}
-                                            >
-                                                {completingId === appointment._id ? "Completing..." : "Mark Completed"}
-                                            </Button>
+                                            {isPast && (
+                                                <Button
+                                                    onClick={() => completeAppointment(appointment._id)}
+                                                    disabled={completingId !== null || cancellingId !== null}
+                                                    variant="secondary"
+                                                    style={{ color: "var(--success)", borderColor: "var(--success)", height: "36px", fontSize: "13px" }}
+                                                >
+                                                    {completingId === appointment._id ? "Completing..." : "Mark Completed"}
+                                                </Button>
+                                            )}
                                             {!isPast && (
                                                 <Button
                                                     onClick={() => triggerCancelConfirmation(appointment._id)}
@@ -219,7 +217,7 @@ function DoctorAppointments() {
                 <div className="ms-modal-backdrop">
                     <div className="ms-modal">
                         <h3>Cancel Appointment?</h3>
-                        <p>Are you sure you want to cancel this scheduled appointment? This action cannot be undone and will notify the patient.</p>
+                        <p>Are you sure you want to cancel this scheduled appointment? This action cannot be undone.</p>
                         <div className="ms-modal-actions">
                             <Button variant="secondary" onClick={() => { setShowCancelModal(false); setSelectedApptId(null); }}>
                                 No, Keep It

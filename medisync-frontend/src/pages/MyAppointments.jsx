@@ -123,7 +123,7 @@ function MyAppointments() {
                         let cancellationStatus = "allowed"; // "allowed", "restricted", "past"
 
                         if (isActionable && appointment.date && appointment.startTime) {
-                            const apptDateTime = new Date(`${appointment.date}T${appointment.startTime}:00`);
+                            const apptDateTime = new Date(`${appointment.date}T${appointment.startTime}:00+05:30`);
                             const now = new Date();
                             if (!isNaN(apptDateTime.getTime())) {
                                 const timeDiffMs = apptDateTime - now;
@@ -236,7 +236,7 @@ function MyAppointments() {
                 <div className="ms-modal-backdrop">
                     <div className="ms-modal">
                         <h3>Cancel Appointment?</h3>
-                        <p>Are you sure you want to cancel this scheduled appointment? This action cannot be undone, and the time slot will be released for other patients.</p>done
+                        <p>Are you sure you want to cancel this scheduled appointment? This action cannot be undone, and the time slot will be released for other patients.</p>
                         
                         <div className="ms-modal-actions">
                             <Button variant="secondary" onClick={() => { setShowCancelModal(false); setSelectedApptId(null); }}>

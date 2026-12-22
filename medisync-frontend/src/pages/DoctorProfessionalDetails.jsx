@@ -4,6 +4,7 @@ import api from "../api/axios";
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
 import "./Auth.css";
+import { SPECIALTIES,DEFAULT_SPECIALTY } from "../constants/specialties";
 
 function DoctorProfessionalDetails() {
     const location = useLocation();
@@ -18,8 +19,7 @@ function DoctorProfessionalDetails() {
         }
     }, [registrationData, navigate]);
 
-    const [specialization, setSpecialization] = useState("General Medicine");
-    const [customSpecialization, setCustomSpecialization] = useState("");
+    const [specialization, setSpecialization] = useState(DEFAULT_SPECIALTY);
     const [qualification, setQualification] = useState("");
     const [experienceYears, setExperienceYears] = useState("");
     const [consultationFee, setConsultationFee] = useState("");
@@ -31,10 +31,10 @@ function DoctorProfessionalDetails() {
         e.preventDefault();
         setErrorMsg("");
 
-        const finalSpecialization = specialization === "Other" ? customSpecialization.trim() : specialization;
+        const finalSpecialization = specialization;
 
-        if (specialization === "Other" && !customSpecialization.trim()) {
-            setErrorMsg("Please enter your custom specialization.");
+        if (!SPECIALTIES.includes(finalSpecialization)) {
+            setErrorMsg("Please select a specialization from the list.");
             return;
         }
 
@@ -73,11 +73,11 @@ function DoctorProfessionalDetails() {
                 bio: bio.trim()
             };
 
-            const response = await api.post("/auth/register", payload);
-            console.log("Doctor registration response:", response.data);
+            await api.post("/auth/register", payload);
 
             alert("Doctor registration successful");
-            navigate("/login");
+            // replace: overwrite the history entry that holds the password
+            navigate("/login", { replace: true });
 
         } catch (err) {
             console.error("Doctor registration error:", err);
@@ -175,27 +175,11 @@ function DoctorProfessionalDetails() {
                                     onChange={(e) => setSpecialization(e.target.value)}
                                     required
                                 >
-                                    <option value="General Medicine">General Medicine</option>
-                                    <option value="Cardiology">Cardiology</option>
-                                    <option value="Dermatology">Dermatology</option>
-                                    <option value="Neurology">Neurology</option>
-                                    <option value="Orthopedics">Orthopedics</option>
-                                    <option value="Pediatrics">Pediatrics</option>
-                                    <option value="Other">Other...</option>
+                                    {SPECIALTIES.map((s) => (
+                                        <option key={s} value={s}>{s}</option>
+                                    ))}
                                 </select>
                             </div>
-
-                            {specialization === "Other" && (
-                                <Input
-                                    id="custom-specialization-input"
-                                    label="Specify Specialization"
-                                    type="text"
-                                    placeholder="Enter your specialty (e.g. Ophthalmology)"
-                                    value={customSpecialization}
-                                    onChange={(e) => setCustomSpecialization(e.target.value)}
-                                    required
-                                />
-                            )}
 
                             <Input
                                 id="qualification-input"
@@ -252,7 +236,7 @@ function DoctorProfessionalDetails() {
                         <div className="auth-footer-link-row">
                             <button
                                 type="button"
-                                onClick={() => navigate("/register", { state: registrationData })}
+                                onClick={() => navigate("/register", { state: registrationData, replace: true })}
                                 style={{ color: "var(--text-secondary)", fontWeight: "600" }}
                             >
                                 ← Go back to step 1

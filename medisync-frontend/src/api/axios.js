@@ -14,4 +14,16 @@ api.interceptors.request.use((config) => {
     return config;
 });
 
+// Token missing, invalid or expired: clear it and ask the user to log in again
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        if (error.response?.status === 401) {
+            localStorage.removeItem("token");
+            window.location.replace("/login");
+        }
+        return Promise.reject(error);
+    }
+);
+
 export default api;

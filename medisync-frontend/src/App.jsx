@@ -3,7 +3,6 @@ import api from "./api/axios";
 import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import DoctorProfile from "./pages/DoctorProfile";
 import Footer from "./components/Footer";
-import BookAppointment from "./pages/BookAppointment";
 import Register from "./pages/Register";
 import Login from "./pages/Login";
 import DoctorSlots from "./pages/DoctorSlots";
@@ -17,6 +16,7 @@ import SymptomAnalyzer from "./pages/SymptomAnalyzer";
 import FindDoctor from "./pages/FindDoctor";
 import DoctorLayout from "./layouts/DoctorLayout";
 import PatientLayout from "./layouts/PatientLayout";
+import useLogout from "./hooks/useLogout";
 import LogoutConfirmationModal from "./components/LogoutConfirmationModal";
 
 function App() {
@@ -42,11 +42,10 @@ function App() {
 
         api.get(url)
             .then(response => {
-                console.log(response.data);
                 setDoctors(response.data);
             })
             .catch(error => {
-                console.log(error);
+                console.error(error);
                 setError("Failed to load doctors");
             })
             .finally(() => {
@@ -54,19 +53,17 @@ function App() {
             });
     }, [location.search]);
 
-    const handleLogout = () => {
-        localStorage.removeItem("token");
-        navigate("/login");
-    };
+    const handleLogout = useLogout();
 
     useEffect(() => {
         if (!token && location.pathname === "/find-doctor") {
-            navigate("/doctors", { replace: true });
+            navigate(`/doctors${location.search}`, { replace: true });
         }
-    }, [token, location.pathname, navigate]);
+    }, [token, location.pathname, location.search, navigate]);
 
-    // Show the simple navbar on public doctor list and profile details pages
-    const showDefaultNavbar = location.pathname.startsWith("/doctors");
+    // Show the simple navbar on public pages: doctor list, doctor profile, and the analyzer for visitors without an account
+    const isGuestAnalyzer = !token && location.pathname === "/symptom-analyzer";
+    const showDefaultNavbar = location.pathname.startsWith("/doctors") || isGuestAnalyzer;
 
     const [publicMenuOpen, setPublicMenuOpen] = useState(false);
     const isFullWidthPage = location.pathname.startsWith("/doctor") || ["/find-doctor", "/appointments", "/symptom-analyzer"].includes(location.pathname) || location.pathname === "/";
@@ -119,6 +116,18 @@ function App() {
                         ) : (
                             <>
                                 <button 
+                                    onClick={() => navigate("/doctors")}
+                                    className="public-nav-button public-nav-login"
+                                >
+                                    Find a Doctor
+                                </button>
+                                <button 
+                                    onClick={() => navigate("/symptom-analyzer")}
+                                    className="public-nav-button public-nav-ai"
+                                >
+                                    AI Symptom Analyzer
+                                </button>
+                                <button 
                                     onClick={() => navigate("/login")}
                                     className="public-nav-button public-nav-login"
                                 >
@@ -143,6 +152,8 @@ function App() {
                             <button className="public-nav-button public-nav-appointments" onClick={() => navigateFromPublicMenu("/appointments")}>My Appointments</button>
                             <button className="ms-logout-btn" onClick={() => { setPublicMenuOpen(false); setShowLogoutModal(true); }}>Logout</button>
                         </> : <>
+                            <button className="public-nav-button public-nav-login" onClick={() => navigateFromPublicMenu("/doctors")}>Find a Doctor</button>
+                            <button className="public-nav-button public-nav-ai" onClick={() => navigateFromPublicMenu("/symptom-analyzer")}>AI Symptom Analyzer</button>
                             <button className="public-nav-button public-nav-login" onClick={() => navigateFromPublicMenu("/login")}>Login</button>
                             <button className="public-nav-button public-nav-primary" onClick={() => navigateFromPublicMenu("/register")}>Register</button>
                         </>}
@@ -166,15 +177,29 @@ function App() {
                     path="/appointments"
                     element={<MyAppointments />}
                 />
+                {!isGuestAnalyzer && (
+                    <Route
+                        path="/symptom-analyzer"
+                        element={<SymptomAnalyzer />}
+                    />
+                )}
+            </Route>
+
+            {/* Visitors can use the analyzer without an account */}
+            {isGuestAnalyzer && (
                 <Route
                     path="/symptom-analyzer"
-                    element={<SymptomAnalyzer />}
+                    element={
+                        <>
+                            <div className="public-doctor-list-page">
+                                <h1 style={{ marginBottom: "20px" }}>AI Symptom Analyzer</h1>
+                                <SymptomAnalyzer />
+                            </div>
+                            <Footer />
+                        </>
+                    }
                 />
-                <Route
-                    path="/appointments/:doctorId"
-                    element={<BookAppointment />}
-                />
-            </Route>
+            )}
 
             <Route
                 path="/doctors"

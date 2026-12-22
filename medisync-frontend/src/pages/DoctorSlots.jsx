@@ -94,13 +94,12 @@ function DoctorSlots() {
         try {
             setLoading(true);
 
-            const response = await api.post("/slots", {
+            await api.post("/slots", {
                 date,
                 startTime,
                 endTime
             });
 
-            console.log("Created slot:", response.data);
 
             setFormSuccess("Slot created successfully");
             setDate("");
@@ -127,7 +126,6 @@ function DoctorSlots() {
             setFetchLoading(true);
             setFetchError(false);
             const response = await api.get("/slots/mine");
-            console.log("My slots:", response.data);
             setSlots(response.data);
             setProfileError(false);
         } catch (error) {

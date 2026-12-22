@@ -4,7 +4,7 @@ import api from "../api/axios";
 import Card from "../components/ui/Card";
 import Button from "../components/ui/Button";
 import Input from "../components/ui/Input";
-
+import { DEFAULT_SPECIALTY } from "../constants/specialties";
 function SymptomAnalyzer() {
     const [symptoms, setSymptoms] = useState("");
     const [loading, setLoading] = useState(false);
@@ -64,6 +64,7 @@ function SymptomAnalyzer() {
                         }}
                         placeholder="e.g. I have a dry cough, mild fever, and a sore throat for two days."
                         rows="5"
+                        maxLength={1000}
                         required
                     />
 
@@ -95,12 +96,12 @@ function SymptomAnalyzer() {
                     <div style={{ marginBottom: "20px" }}>
                         <h4 style={{ color: "var(--text-primary)", margin: "0 0 8px 0", fontSize: "14px", fontWeight: "700" }}>Recommended Specialty</h4>
                         <p style={{ margin: "0 0 10px 0", fontSize: "14px", fontWeight: "700", color: "var(--primary)" }}>
-                            {result.recommendedSpecialty || "General Medicine"}
+                            {result.recommendedSpecialty || DEFAULT_SPECIALTY}
                         </p>
                         
                         {result.recommendedSpecialty && (
                             <Button
-                                onClick={() => navigate(`/find-doctor?specialty=${encodeURIComponent(result.recommendedSpecialty)}`)}
+                                onClick={() => navigate(`${localStorage.getItem("token") ? "/find-doctor" : "/doctors"}?specialty=${encodeURIComponent(result.recommendedSpecialty)}`)}
                                 style={{
                                     height: "32px",
                                     padding: "0 12px",

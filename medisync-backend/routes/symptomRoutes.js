@@ -1,15 +1,18 @@
 const express = require('express');
 const router = express.Router();
-const { checkSymptoms, getHealthTip, analyzeSymptoms } = require('../controllers/symptomcontroller');
-const protect = require('../middleware/authMiddleware');
+const { analyzeSymptoms } = require('../controllers/symptomcontroller');
+const { rateLimit } = require('express-rate-limit');
 
-// AI Symptom Checker
-router.post('/check', protect, checkSymptoms);
+// The analyzer works without an account, so limit each visitor to protect the Gemini quota
+const analyzeLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: 'Too many symptom checks. Please try again in a few minutes.' }
+});
 
-// AI Health Tips
-router.post('/tips', protect, getHealthTip);
-
-// AI Symptom Analyzer
-router.post('/analyze', protect, analyzeSymptoms);
+// AI Symptom Analyzer (public route)
+router.post('/analyze', analyzeLimiter, analyzeSymptoms);
 
 module.exports = router;

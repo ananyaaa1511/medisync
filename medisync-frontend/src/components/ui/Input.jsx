@@ -1,5 +1,3 @@
-import React from "react";
-
 function Input({ label, error, className = "", id, isTextarea = false, ...props }) {
     const InputElement = isTextarea ? "textarea" : "input";
     return (

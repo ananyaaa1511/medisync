@@ -58,7 +58,8 @@ function DoctorProfile() {
     const bookAppointment = async () => {
         if (!localStorage.getItem("token")) {
             alert("Please log in to book an appointment.");
-            navigate("/login");
+            // Come back to this doctor after logging in
+            navigate("/login", { state: { from: `/doctors/${id}` } });
             return;
         }
 
@@ -68,11 +69,10 @@ function DoctorProfile() {
         try {
             setBookingSlotId(slotId);
 
-            const response = await api.post("/appointments", {
+            await api.post("/appointments", {
                 slotId: slotId
             });
 
-            console.log("Appointment booked:", response.data);
             alert("Appointment booked successfully!");
 
             // Update local slots (remove booked slot)

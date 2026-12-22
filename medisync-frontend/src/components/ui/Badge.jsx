@@ -1,5 +1,3 @@
-import React from "react";
-
 function Badge({ status, className = "", ...props }) {
     // status: available, booked, pending, completed, cancelled, confirmed
     const formattedStatus = status.toLowerCase();

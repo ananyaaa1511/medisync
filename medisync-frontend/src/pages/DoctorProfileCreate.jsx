@@ -4,6 +4,7 @@ import api from "../api/axios";
 import Card from "../components/ui/Card";
 import Button from "../components/ui/Button";
 import Input from "../components/ui/Input";
+import { SPECIALTIES } from "../constants/specialties";
 
 function DoctorProfileCreate() {
     const [specialization, setSpecialization] = useState("");
@@ -20,8 +21,8 @@ function DoctorProfileCreate() {
         e.preventDefault();
         setErrorMsg("");
 
-        if (!specialization.trim()) {
-            setErrorMsg("Specialization is required.");
+                if (!SPECIALTIES.includes(specialization)) {
+            setErrorMsg("Please select a specialization from the list.");
             return;
         }
 
@@ -47,20 +48,19 @@ function DoctorProfileCreate() {
 
         try {
             setLoading(true);
-            const response = await api.post("/doctors", {
-                specialization: specialization.trim(),
+            await api.post("/doctors", {
+                specialization: specialization,
                 qualification: qualification.trim(),
                 experienceYears: Number(experienceYears),
                 consultationFee: Number(consultationFee),
                 bio: bio.trim()
             });
 
-            console.log("Doctor profile:", response.data);
             alert("Doctor profile created successfully");
             navigate("/doctor/dashboard");
 
         } catch (error) {
-            console.log(error);
+            console.error(error);
             const msg = error.response?.data?.message || "Failed to create doctor profile. Please try again.";
             setErrorMsg(msg);
         } finally {
@@ -83,15 +83,21 @@ function DoctorProfileCreate() {
                 )}
 
                 <form onSubmit={handleSubmit}>
-                    <Input
-                        id="specialization-input"
-                        label="Specialization"
-                        type="text"
-                        placeholder="e.g. Cardiology, Pediatrics"
-                        value={specialization}
-                        onChange={(e) => setSpecialization(e.target.value)}
-                        required
-                    />
+                                        <div className="ms-form-group">
+                        <label className="ms-label" htmlFor="specialization-input">Specialization</label>
+                        <select
+                            id="specialization-input"
+                            className="ms-input"
+                            value={specialization}
+                            onChange={(e) => setSpecialization(e.target.value)}
+                            required
+                        >
+                            <option value="" disabled>Select your specialization</option>
+                            {SPECIALTIES.map((s) => (
+                                <option key={s} value={s}>{s}</option>
+                            ))}
+                        </select>
+                    </div>
 
                     <Input
                         id="qualification-input"

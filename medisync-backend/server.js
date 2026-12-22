@@ -9,6 +9,8 @@ const slotRoutes = require('./routes/slotRoutes');
 const appointmentRoutes = require('./routes/appointmentRoutes')
 const symptomRoutes = require('./routes/symptomRoutes');
 const app = express();
+// Hosting platforms put one proxy in front of the app; this gives the rate limiter the visitor's real IP
+app.set('trust proxy', 1);
 const allowedOrigins = [
     "http://localhost:5173",
     "https://medisync-jbkx.vercel.app"
@@ -18,6 +20,7 @@ app.use(cors({
     origin: allowedOrigins,
     credentials: true
 }));
+mongoose.set('sanitizeFilter',true);
 connectDb();
 mongoose.connection.once('open', () => {
     console.log('Connected to database:', mongoose.connection.name);

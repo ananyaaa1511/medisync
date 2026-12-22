@@ -1,5 +1,3 @@
-import React from "react";
-
 function EmptyState({ icon, title, description, children }) {
     return (
         <div className="ms-empty-state">

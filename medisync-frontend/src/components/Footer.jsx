@@ -29,7 +29,7 @@ function Footer() {
                     <ul className="footer-links">
                         <li><a onClick={() => handleScrollToSection("features")}>Features</a></li>
                         <li><a onClick={() => navigate(token ? "/appointments" : "/login")}>Appointments</a></li>
-                        <li><a onClick={() => navigate(token ? "/symptom-analyzer" : "/login")}>AI Symptom Analysis</a></li>
+                        <li><a onClick={() => navigate("/symptom-analyzer")}>AI Symptom Analysis</a></li>
                         <li><a onClick={() => navigate(token ? "/find-doctor" : "/doctors")}>Doctors</a></li>
                     </ul>
                 </div>

@@ -1,16 +1,19 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import api from "../api/axios";
 import Input from "../components/ui/Input";
 import Button from "../components/ui/Button";
 import "./Auth.css";
 
 function Register() {
-    const [name, setName] = useState("");
-    const [email, setEmail] = useState("");
-    const [password, setPassword] = useState("");
-    const [confirmPassword, setConfirmPassword] = useState("");
-    const [role, setRole] = useState("patient");
+    // Filled in when a doctor comes back from step 2
+    const savedDetails = useLocation().state;
+
+    const [name, setName] = useState(savedDetails?.name || "");
+    const [email, setEmail] = useState(savedDetails?.email || "");
+    const [password, setPassword] = useState(savedDetails?.password || "");
+    const [confirmPassword, setConfirmPassword] = useState(savedDetails?.password || "");
+    const [role, setRole] = useState(savedDetails?.role || "patient");
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -63,7 +66,9 @@ function Register() {
         }
 
         if (role === "doctor") {
+            // replace: keep only one history entry holding the password, so it can be cleared after signup
             navigate("/doctor-profile", {
+                replace: true,
                 state: {
                     name: name.trim(),
                     email: email.trim().toLowerCase(),
@@ -75,14 +80,13 @@ function Register() {
             try {
                 setLoading(true);
 
-                const response = await api.post("/auth/register", {
+                await api.post("/auth/register", {
                     name: name.trim(),
                     email: email.trim().toLowerCase(),
                     password,
                     role: "patient"
                 });
 
-                console.log("Patient registration response:", response.data);
                 alert("Registration successful");
                 navigate("/login");
 
@@ -94,8 +98,6 @@ function Register() {
                 setLoading(false);
             }
         }
-        console.log("API URL:", import.meta.env.VITE_API_URL);
-        console.log("API BASE URL:", api.defaults.baseURL);
     };
 
     return (

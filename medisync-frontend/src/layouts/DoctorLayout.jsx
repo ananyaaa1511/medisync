@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
 import api from "../api/axios";
 import "./Layouts.css";
+import useLogout from "../hooks/useLogout";
 import LogoutConfirmationModal from "../components/LogoutConfirmationModal";
 
 function DoctorLayout() {
@@ -14,13 +15,19 @@ function DoctorLayout() {
     useEffect(() => {
         const token = localStorage.getItem("token");
         if (!token) {
-            navigate("/login");
+            // replace: keeps the browser Back button from returning here and looping to login
+            navigate("/login", { replace: true });
             return;
         }
 
         const fetchUserData = async () => {
             try {
                 const response = await api.get("/auth/me");
+                // Send users with the other role to their own portal
+                if (response.data?.role === "patient") {
+                    navigate("/find-doctor", { replace: true });
+                    return;
+                }
                 if (response.data && response.data.name) {
                     setName(response.data.name);
                 }
@@ -32,10 +39,7 @@ function DoctorLayout() {
         fetchUserData();
     }, [navigate]);
 
-    const logout = () => {
-        localStorage.removeItem("token");
-        navigate("/login");
-    };
+    const logout = useLogout();
 
     const isActive = (path) => {
         return location.pathname === path;

@@ -1,16 +1,12 @@
+const mongoose = require('mongoose');
 const Appointment = require('../models/Appointment');
 const Slot = require('../models/Slot');
 const Doctor = require('../models/Doctor');
-
-// Helper: Check if slot date/time is in the past
-const isSlotExpired = (date, startTime) => {
-    const slotDateTime = new Date(`${date}T${startTime}:00`);
-    return slotDateTime < new Date();
-};
+const { getSlotDateTime, isSlotExpired } = require('../config/slotTime');
 
 // Helper: Check if appointment is within 24 hours
 const isWithin24Hours = (date, startTime) => {
-    const slotDateTime = new Date(`${date}T${startTime}:00`);
+    const slotDateTime = getSlotDateTime(date, startTime);
     const now = new Date();
     const hoursDifference = (slotDateTime - now) / (1000 * 60 * 60);
     return hoursDifference < 24;
@@ -28,7 +24,10 @@ const bookAppointment = async (req, res) => {
         if (!slotId) {
             return res.status(400).json({ message: 'Slot ID is required' });
         }
-
+        // Reject anything that is not a valid slot ID (blocks values like {"$ne": null})
+        if (typeof slotId !== 'string' || !mongoose.isValidObjectId(slotId)) {
+            return res.status(400).json({ message: 'Invalid slot ID' });
+        }
         const slot = await Slot.findOneAndUpdate(
             { _id: slotId, isBooked: false },
             { isBooked: true },
@@ -53,23 +52,25 @@ const bookAppointment = async (req, res) => {
             await Slot.findByIdAndUpdate(slotId, { isBooked: false });
             return res.status(404).json({ message: 'Doctor not found' });
         }
-try{
-    throw new Error("Testing rollback");
-        const appointment = await Appointment.create({
-            patient: req.user.id,
-            doctor: doctorProfile._id,
-            slot: slot._id,
-            date: slot.date,
-            startTime: slot.startTime,
-            endTime: slot.endTime,
-            status: 'confirmed'
-        });
-    }catch(error){
-        await Slot.findOneAndUpdate(
-            {_id:slot._id,isBooked:true},
-            {isBooked:false}
-        )
-    }
+        let appointment;
+        try {
+            appointment = await Appointment.create({
+                patient: req.user.id,
+                doctor: doctorProfile._id,
+                slot: slot._id,
+                date: slot.date,
+                startTime: slot.startTime,
+                endTime: slot.endTime,
+                status: 'confirmed'
+            });
+        } catch (error) {
+            // Saving failed: free the slot again and stop here
+            await Slot.findOneAndUpdate(
+                { _id: slot._id, isBooked: true },
+                { isBooked: false }
+            );
+            return res.status(500).json({ message: 'Failed to book appointment. Please try again.' });
+        }
 
         const populatedAppointment = await Appointment.findById(appointment._id)
             .populate('patient', 'name email')
@@ -164,16 +165,38 @@ const cancelAppointment = async (req, res) => {
             });
         }
 
-        appointment.status = 'cancelled';
-        appointment.cancelledBy = req.user.id;
-        appointment.cancelledAt = new Date();
-        await appointment.save();
+              // Check and cancel in one step, so two requests cannot both cancel it
+        const cancelledAppointment = await Appointment.findOneAndUpdate(
+            {
+                _id: appointment._id,
+                status: mongoose.trusted({ $in: ['booked', 'confirmed'] })
+            },
+            {
+                status: 'cancelled',
+                cancelledBy: req.user.id,
+                cancelledAt: new Date()
+            },
+            { new: true }
+        );
 
-        await Slot.findByIdAndUpdate(appointment.slot, { isBooked: false });
+        // Another request already changed it, so do not touch the slot
+        if (!cancelledAppointment) {
+            return res.status(400).json({ message: 'Appointment is no longer active' });
+        }
 
-        res.status(200).json({ 
-            message: 'Appointment cancelled successfully',
-            appointment 
+        // Patient cancels: free the slot so another patient can book it.
+        // Doctor cancels: the doctor is not available at that time, so remove the slot instead of reopening it.
+        let message = 'Appointment cancelled successfully';
+        if (isDoctor) {
+            await Slot.findByIdAndDelete(appointment.slot);
+            message = 'Appointment cancelled. This time slot has been removed from your schedule.';
+        } else {
+            await Slot.findByIdAndUpdate(appointment.slot, { isBooked: false });
+        }
+
+              res.status(200).json({ 
+            message,
+            appointment: cancelledAppointment
         });
 
     } catch (error) {
@@ -205,6 +228,13 @@ const completeAppointment = async (req, res) => {
 
         if (appointment.status === 'completed') {
             return res.status(400).json({ message: 'Appointment is already completed' });
+        }
+
+        // An appointment can only be completed once its start time has passed
+        if (!isSlotExpired(appointment.date, appointment.startTime)) {
+            return res.status(400).json({ 
+                message: 'You can only mark an appointment as completed after it has started' 
+            });
         }
 
         appointment.status = 'completed';

@@ -1,2 +1,5 @@
 node_modules/
 .env
+
+# Local API test files: they contain test passwords and login tokens
+*.http

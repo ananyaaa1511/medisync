@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 const Doctor = require('../models/Doctor');
-
+const { SPECIALTIES, normalizeSpecialty } = require('../config/specialties');
 // Create doctor profile (only accessible to logged-in doctors)
 const createDoctorProfile = async (req, res) => {
   try {
@@ -14,10 +14,17 @@ const createDoctorProfile = async (req, res) => {
     }
 
     const { specialization, qualification, experienceYears, consultationFee, bio } = req.body;
+ // Specialization must come from the shared list
+    const doctorSpecialization = normalizeSpecialty(specialization);
+    if (!doctorSpecialization) {
+      return res.status(400).json({
+        message: `Specialization must be one of: ${SPECIALTIES.join(', ')}`
+      });
+    }
 
     const doctor = await Doctor.create({
       user: req.user.id,
-      specialization,
+      specialization:doctorSpecialization,
       qualification,
       experienceYears,
       consultationFee,
@@ -36,7 +43,7 @@ const getAllDoctors = async (req, res) => {
     const { specialization } = req.query;
     const filter = specialization ? { specialization } : {};
 
-    let doctors = await Doctor.find(filter).collation({ locale: 'en', strength: 2 }).populate('user', 'name email');
+    let doctors = await Doctor.find(filter).collation({ locale: 'en', strength: 2 }).populate('user', 'name');
     // Filter out orphaned profiles where user is deleted/null
     doctors = doctors.filter(doctor => doctor.user !== null);
     
@@ -49,7 +56,10 @@ const getAllDoctors = async (req, res) => {
 // Get single doctor by ID (public route)
 const getDoctorById = async (req, res) => {
   try {
-    const doctor = await Doctor.findById(req.params.id).populate('user', 'name email');
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(404).json({ message: 'Doctor not found' });
+    }
+    const doctor = await Doctor.findById(req.params.id).populate('user', 'name');
     if (!doctor || !doctor.user) {
       return res.status(404).json({ message: 'Doctor not found' });
     }

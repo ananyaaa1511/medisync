@@ -1,7 +1,9 @@
 const User=require('../models/User');
+const mongoose = require('mongoose');
 const bcrypt=require('bcryptjs');
 const jwt=require('jsonwebtoken')
 const Doctor = require('../models/Doctor');
+const { SPECIALTIES, normalizeSpecialty } = require('../config/specialties');
 const registerUser = async (req, res) => {
     try {
 
@@ -15,7 +17,22 @@ const registerUser = async (req, res) => {
             experienceYears,
             consultationFee,
             bio
-        } = req.body;
+        } = req.body || {};
+
+        // Check the basic details here too, since the API can be called without the frontend
+        if (typeof name !== 'string' || !name.trim()) {
+            return res.status(400).json({ message: 'Name is required' });
+        }
+        if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+            return res.status(400).json({ message: 'Please provide a valid email address' });
+        }
+        // Must be checked before hashing: the hash is always longer than 6 characters
+        if (typeof password !== 'string' || password.length < 6) {
+            return res.status(400).json({ message: 'Password must be at least 6 characters long' });
+        }
+        if (!['patient', 'doctor'].includes(role)) {
+            return res.status(400).json({ message: 'Role must be patient or doctor' });
+        }
 
         const existingUser = await User.findOne({ email });
 
@@ -26,6 +43,7 @@ const registerUser = async (req, res) => {
         }
 
         // Doctor professional information is required
+        let doctorSpecialization = null;
         if (role === "doctor") {
 
             if (
@@ -38,6 +56,13 @@ const registerUser = async (req, res) => {
                     message: "All doctor professional details are required"
                 });
             }
+             // Specialization must come from the shared list (checked before any user is created)
+            doctorSpecialization = normalizeSpecialty(specialization);
+            if (!doctorSpecialization) {
+                return res.status(400).json({
+                    message: `Specialization must be one of: ${SPECIALTIES.join(', ')}`
+                });
+            }
         }
 
         const salt = await bcrypt.genSalt(10);
@@ -47,27 +72,49 @@ const registerUser = async (req, res) => {
             salt
         );
 
+               // Choose the new user's ID now, so the doctor profile can be checked before anything is saved
+        const userId = new mongoose.Types.ObjectId();
+
+        // If doctor, build the profile and check its rules BEFORE saving the user
+        let doctorProfile = null;
+        if (role === "doctor") {
+            doctorProfile = new Doctor({
+                user: userId,
+                specialization: doctorSpecialization,
+                qualification,
+                experienceYears,
+                consultationFee,
+                bio
+            });
+
+            try {
+                await doctorProfile.validate();
+            } catch (validationError) {
+                const messages = Object.values(validationError.errors || {}).map((e) => e.message);
+                return res.status(400).json({
+                    message: messages.length ? messages.join(', ') : 'Invalid doctor details'
+                });
+            }
+        }
+
         // Create User
         const user = await User.create({
+            _id: userId,
             name,
             email,
             password: hashedPassword,
             role
         });
 
-        // If doctor, create Doctor profile
-        if (role === "doctor") {
-
-            await Doctor.create({
-                user: user._id,
-                specialization,
-                qualification,
-                experienceYears,
-                consultationFee,
-                bio
-            });
+        // Save the doctor profile. If that still fails, remove the user so no half-created account is left
+        if (doctorProfile) {
+            try {
+                await doctorProfile.save();
+            } catch (profileError) {
+                await User.deleteOne({ _id: user._id });
+                throw profileError;
+            }
         }
-
         // Create JWT
         const token = jwt.sign(
             {
@@ -99,14 +146,18 @@ const registerUser = async (req, res) => {
 
 const loginUser=async(req,res)=>{
     try{
-        const{email,password}=req.body;
+        const{email,password}=req.body||{};
+         if(typeof email!=='string'||typeof password!=='string'||!email.trim()||!password){
+         return res.status(400).json({message:'Email and password are required'});
+        }
         const userexists=await User.findOne({email});
         if(!userexists){
          return res.status(400).json({message:'user not found'});
         }
 const Match=await bcrypt.compare(password,userexists.password);
 if(!Match){
-return res.status(400).json({message:"invalid credentials"});
+return res.status(400).json(
+    {message:"invalid credentials"});
 }
 const token=jwt.sign({id:userexists._id,role:userexists.role},
     process.env.JWT_SECRET,
